@@ -10,13 +10,13 @@ describe("výchozí domácnost", () => {
     expect(s.monthlyBudget).toBe(6000);
     expect(weeklyBudget(s)).toBe(1385);
   });
-  it("má Mikaelu a Jarka, pět obchodů a vynechává cizrnu a hummus", () => {
+  it("začíná s jedním obecným člověkem bez cizích údajů a s pěti obchody", () => {
     expect(s.people.map((p) => [p.name, p.sex, p.age, p.height, p.weight, p.activity, p.goal])).toEqual([
-      ["Mikaela", "f", 40, 160, 57, 1.375, "tone"],
-      ["Jarek", "m", 32, 185, 90, 1.55, "keep"],
+      ["Já", "f", 30, 170, 65, 1.375, "keep"],
     ]);
+    expect(JSON.stringify(s)).not.toMatch(/Mikaela|Jarek/);
     expect(s.stores).toEqual(["Lidl", "Kaufland", "Albert", "Billa", "Penny"]);
-    expect(s.avoid).toBe("cizrna, hummus");
+    expect(s.avoid).toBe("");
     expect([s.diet, s.asian, s.treat, s.shopTime]).toEqual(["all", true, true, "17:00"]);
     expect(target(s.people[0]!).kcal).toBeGreaterThan(1000);
   });

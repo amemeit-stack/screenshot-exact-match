@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { asJson, householdQuery, type Household } from "@/lib/queries";
 
 export function Onboarding({ userId, household }: { userId: string; household: Household | null }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,8 @@ export function Onboarding({ userId, household }: { userId: string; household: H
       const up = await supabase.from("households").update({ settings }).eq("id", data);
       if (up.error) throw up.error;
       await done();
+      // Nová domácnost má obecné údaje: rovnou do Profilu, ať si je člověk vyplní.
+      await navigate({ to: "/profil" });
     } catch (e) {
       console.error(e);
       setError("Domácnost se nepodařilo založit. Zkus to prosím znovu.");
@@ -60,7 +64,7 @@ export function Onboarding({ userId, household }: { userId: string; household: H
       <Card>
         <h2 className="text-lg font-extrabold">Začínáme spolu</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Založ domácnost a pak pošli partnerovi kód pozvánky, který najdeš v Profilu.
+          Založ domácnost a v Profilu vyplň, kdo u vás jí. Partnerovi pak pošli kód pozvánky, který najdeš taky v Profilu.
         </p>
         <Button variant="cta" size="touch" className="mt-4 w-full" disabled={busy} onClick={create}>
           Založit domácnost

@@ -55,10 +55,8 @@ export const NEW_PERSON: Person = {
 
 export function defaultSettings(today: string): AppSettings {
   return {
-    people: [
-      { name: "Mikaela", sex: "f", age: 40, height: 160, weight: 57, activity: 1.375, goal: "tone" },
-      { name: "Jarek", sex: "m", age: 32, height: 185, weight: 90, activity: 1.55, goal: "keep" },
-    ],
+    // Nová domácnost začíná s jedním obecným člověkem, nikdy s údaji konkrétních lidí.
+    people: [{ ...NEW_PERSON, name: "Já" }],
     monthlyBudget: 6000,
     shopDate: today,
     shopTime: "17:00",
@@ -66,7 +64,7 @@ export function defaultSettings(today: string): AppSettings {
     diet: "all",
     noLactose: false,
     noGluten: false,
-    avoid: "cizrna, hummus",
+    avoid: "",
     asian: true,
     treat: true,
     dealsCsvUrl: "",
