@@ -1,0 +1,39 @@
+{
+  "note": "Cvičební program z původní appky (Týden na talíři, verze 11). Týden: po A, út pilates, st B, čt pilates, pá Hot City, so pilates, ne volno.",
+  "sessions": {
+    "A": {
+      "name": "Posilování A · nohy a zadek",
+      "minutes": 25,
+      "exercises": [
+        { "id": "a1", "name": "Most na zadek s činkou", "sets": "3×12", "how": "Lehni si na záda (nebo se lopatkami opři o gauč), chodidla na zemi na šířku pánve, činku polož na pánev a přidržuj ji. Zatlač patami a zvedni pánev, nahoře na vteřinu pořádně stiskni zadek a pomalu dolů. Nezaklánej se v bedrech, pohyb jde z pánve.", "video": "hip thrust s jednoručkou doma" },
+        { "id": "a2", "name": "Bulharský dřep", "sets": "3×10 na nohu", "how": "Postav se zády ke gauči, nárt zadní nohy polož na sedák, přední noha je zhruba metr vpředu. Pomalu klesej, dokud stehno přední nohy není skoro vodorovně, a zatlač se zpátky patou. Činky drž volně podél těla se zápěstím rovně, ze začátku klidně bez nich.", "video": "bulgarian split squat beginner" },
+        { "id": "a3", "name": "Dřep s činkou u hrudi", "sets": "3×12", "how": "Činku drž svisle oběma dlaněmi u hrudi, lokty míří dolů. Nohy trochu šíř než ramena, špičky lehce ven. Sedni si mezi paty, záda rovně, kolena jdou směrem ke špičkám. Zatlač se nahoru celým chodidlem.", "video": "goblet squat dumbbell" },
+        { "id": "a4", "name": "Výpad do strany", "sets": "2×10 na stranu", "how": "Udělej široký krok do strany a sedni si do pokrčené nohy, druhá zůstane natažená. Zadek tlač dozadu, hrudník drž nahoře. Odraz se zpátky do stoje.", "video": "lateral lunge" }
+      ]
+    },
+    "B": {
+      "name": "Posilování B · zadní strana, triceps, střed",
+      "minutes": 25,
+      "exercises": [
+        { "id": "b1", "name": "Rumunský mrtvý tah", "sets": "3×12", "how": "Stůj rovně, činky před stehny, kolena lehce pokrčená. Pánev posílej dozadu, jako bys zadkem zavírala dveře, a činky kloužou po nohách těsně pod kolena. Záda celou dobu rovná. Ucítíš tah na zadní straně stehen. Nahoru se vrátíš tak, že zatlačíš pánev dopředu.", "video": "romanian deadlift dumbbell women" },
+        { "id": "b2", "name": "Most na jedné noze", "sets": "3×10 na nohu", "how": "Jako obyčejný most na zadek, jen jednu nohu natáhni do vzduchu. Zvedej pánev patou spodní nohy a hlídej, ať se boky nepřeklápějí na stranu.", "video": "single leg glute bridge" },
+        { "id": "b3", "name": "Triceps s gumou", "sets": "3×15", "how": "Gumu uvaž nahoře, třeba za kliku dveří nebo skříň. Lokty přilep k tělu a natahuj předloktí dolů, až máš ruce rovně. Zápěstí drž rovně jako prodloužení předloktí a lokty se nehýbou.", "video": "resistance band tricep pushdown" },
+        { "id": "b4", "name": "Dead bug", "sets": "3×10", "how": "Lehni si na záda, ruce natažené ke stropu, nohy pokrčené ve vzduchu, kolena nad boky. Bedra přitiskni k zemi. Pomalu natáhni pravou ruku za hlavu a levou nohu nad zem, vrať se a vyměň strany. Bedra se nesmí odlepit.", "video": "dead bug exercise" },
+        { "id": "b5", "name": "Prkno na předloktích", "sets": "3×30 s", "how": "Lokty pod rameny, předloktí na zemi, tělo v jedné rovině od hlavy po paty. Zadek nezvedej ani nepropadej, stáhni břicho i zadek a normálně dýchej. Zápěstí jsou volná.", "video": "forearm plank correct form" }
+      ]
+    }
+  },
+  "activities": {
+    "A": { "name": "Posilování A · nohy a zadek" },
+    "B": { "name": "Posilování B · zadní strana, triceps, střed" },
+    "P": { "name": "Pilates 20 min", "link": "https://youtube.com/@lidiavmera" },
+    "H": { "name": "Hot City · Inferno pilates nebo Barre", "link": "https://www.instagram.com/hotcityyogaostrava" },
+    "R": { "name": "Volno, klidně procházka" }
+  },
+  "defaultWeek": { "mon": "A", "tue": "P", "wed": "B", "thu": "P", "fri": "H", "sat": "P", "sun": "R" },
+  "tips": [
+    "Posilování dělej s pauzou 45–60 s mezi sériemi. Když ti poslední 2–3 opakování přestanou dávat zabrat, přidej váhu. Bez toho se tělo nemá proč měnit.",
+    "Potřebuješ dvě jednoruční činky a gumu. Do kolonky kg si zapiš, s jakou váhou cvičíš."
+  ],
+  "wristWarning": "Dokud bolí zápěstí, žádné opory na dlaních ani kliky. Cviky na čtyřech nebo v prkně v pilatesu dělej na předloktích, nebo je vynech."
+}
