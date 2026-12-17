@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LEAKED_PASSWORD_MSG, MIN_PASSWORD, SHORT_PASSWORD_MSG, isWeakPasswordError, passwordTooShort } from "@/lib/password";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
@@ -54,6 +55,7 @@ function AuthPage() {
         }
         await navigate({ to: "/jidelnicek", replace: true });
       } else if (mode === "signup") {
+        if (passwordTooShort(password)) return setError(SHORT_PASSWORD_MSG);
         const { data, error: err } = await supabase.auth.signUp({
           email,
           password,
@@ -63,7 +65,9 @@ function AuthPage() {
           setError(
             err.message.toLowerCase().includes("already")
               ? "Tenhle e-mail už účet má. Přihlas se."
-              : "Registrace se nepovedla. Heslo musí mít aspoň 6 znaků.",
+              : isWeakPasswordError(err)
+                ? LEAKED_PASSWORD_MSG
+                : "Registrace se nepovedla. Zkus to prosím znovu.",
           );
           return;
         }
@@ -115,7 +119,7 @@ function AuthPage() {
                 id="password"
                 type="password"
                 required
-                minLength={6}
+                minLength={mode === "signup" ? MIN_PASSWORD : undefined}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

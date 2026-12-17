@@ -113,3 +113,12 @@ describe("zdroj akcí z letáků", () => {
     expect(hasSetup(defaultSettings("2026-12-17"))).toBe(true);
   });
 });
+
+describe("heslo", () => {
+  it("musí mít aspoň 8 znaků", async () => {
+    const { MIN_PASSWORD, passwordTooShort } = await import("@/lib/password");
+    expect(MIN_PASSWORD).toBe(8);
+    expect(passwordTooShort("1234567")).toBe(true);
+    expect(passwordTooShort("12345678")).toBe(false);
+  });
+});

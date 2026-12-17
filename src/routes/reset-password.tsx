@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LEAKED_PASSWORD_MSG, MIN_PASSWORD, SHORT_PASSWORD_MSG, isWeakPasswordError, passwordTooShort } from "@/lib/password";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/reset-password")({
@@ -31,9 +32,14 @@ function ResetPassword() {
     setBusy(true);
     setError(null);
     try {
+      if (passwordTooShort(password)) return setError(SHORT_PASSWORD_MSG);
       const { error: err } = await supabase.auth.updateUser({ password });
       if (err) {
-        setError("Heslo se nepodařilo změnit. Otevři prosím odkaz z e-mailu znovu.");
+        setError(
+          isWeakPasswordError(err)
+            ? LEAKED_PASSWORD_MSG
+            : "Heslo se nepodařilo změnit. Otevři prosím odkaz z e-mailu znovu.",
+        );
         return;
       }
       await navigate({ to: "/jidelnicek", replace: true });
@@ -58,7 +64,7 @@ function ResetPassword() {
               id="new-password"
               type="password"
               required
-              minLength={6}
+              minLength={MIN_PASSWORD}
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
