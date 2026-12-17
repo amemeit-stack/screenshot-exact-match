@@ -52,7 +52,7 @@ export function defaultSettings(today: string): AppSettings {
     avoid: "cizrna, hummus",
     asian: true,
     treat: true,
-    dealsCsvUrl: "",
+    dealsCsvUrl: "https://raw.githubusercontent.com/amemeit-stack/screenshot-exact-match/main/public/akce.json",
     dealsSyncedAt: null,
   };
 }
