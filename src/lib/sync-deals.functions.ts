@@ -67,7 +67,11 @@ export const syncDeals = createServerFn({ method: "POST" })
 
     const { rows, errors } = parseDealsImport(text, "sync");
     if (!rows.length) return { status: "error", message: errors[0] ?? "V tabulce nejsou žádné akce." };
-    const up = await supabase.from("deals").upsert(rows, { onConflict: "id" });
+    let up = await supabase.from("deals").upsert(rows, { onConflict: "id" });
+    // Akci jiné domácnosti nelze přepsat: přidáme jen ty, které ještě neexistují.
+    if (up.error?.code === "42501") {
+      up = await supabase.from("deals").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+    }
     if (up.error) {
       console.error("sync-deals upsert failed", up.error);
       return { status: "error", message: "Akce se nepodařilo uložit." };

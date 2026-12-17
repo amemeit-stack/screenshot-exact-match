@@ -43,7 +43,11 @@ function DealsPage() {
     .sort((a, b) => rank[a.status] - rank[b.status] || a.d.to.localeCompare(b.d.to) || a.d.id.localeCompare(b.d.id));
 
   const save = async (rows: DealRow[]) => {
-    const { error } = await supabase.from("deals").upsert(rows, { onConflict: "id" });
+    let { error } = await supabase.from("deals").upsert(rows, { onConflict: "id" });
+    // Akci jiné domácnosti nelze přepsat: přidáme jen ty, které ještě neexistují.
+    if (error?.code === "42501") {
+      ({ error } = await supabase.from("deals").upsert(rows, { onConflict: "id", ignoreDuplicates: true }));
+    }
     if (error) throw error;
     await qc.invalidateQueries({ queryKey: dealsQuery().queryKey });
   };

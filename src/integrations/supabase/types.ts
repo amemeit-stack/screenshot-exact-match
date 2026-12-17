@@ -17,6 +17,7 @@ export type Database = {
       deals: {
         Row: {
           from: string
+          household_id: string
           id: string
           item: string
           name: string
@@ -30,6 +31,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           from: string
+          household_id?: string
           id: string
           item: string
           name: string
@@ -42,6 +44,7 @@ export type Database = {
         }
         Update: {
           from?: string
+          household_id?: string
           id?: string
           item?: string
           name?: string
@@ -52,7 +55,15 @@ export type Database = {
           store?: string
           to?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "deals_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       diary: {
         Row: {
@@ -193,6 +204,10 @@ export type Database = {
     }
     Functions: {
       create_household: { Args: { _name?: string }; Returns: string }
+      current_household_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       join_household: { Args: { _code: string }; Returns: string }
       user_household_ids: {
         Args: Record<PropertyKey, never>
