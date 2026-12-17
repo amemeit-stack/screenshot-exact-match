@@ -95,16 +95,20 @@ function AuthPage() {
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">{title}</h1>
       </header>
       <main className="flex-1 px-6 py-6">
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} method="post" action="/auth" className="space-y-4">
           <div>
             <label htmlFor="email" className="text-sm font-semibold">
               E-mail
             </label>
             <Input
               id="email"
+              name="email"
               type="email"
+              inputMode="email"
               required
-              autoComplete="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 h-12 rounded-xl"
@@ -117,6 +121,7 @@ function AuthPage() {
               </label>
               <Input
                 id="password"
+                name="password"
                 type="password"
                 required
                 minLength={mode === "signup" ? MIN_PASSWORD : undefined}
