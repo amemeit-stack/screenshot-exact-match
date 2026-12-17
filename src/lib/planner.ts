@@ -123,7 +123,7 @@ function taste(r: Recipe, s: Settings) {
   return w;
 }
 // ---------- generátor týdne
-// Snídaně a "do ruky": max 2× týdně, nikdy dva dny po sobě.
+// Snídaně a "do ruky": každá nejvýš 1× týdně (když je z čeho vybírat), nikdy dva dny po sobě.
 // Oběd + večeře: várky na 2 dny (4 jídla), obměny se střídají; polévky jen k večeři.
 // Max 1 várka bez masa týdně. V sobotu večer jídlo "na zaprasení". Preferuje akce, asijská jídla a sdílené suroviny.
 function buildWeek(bm: Record<string, Best>, s: Settings): Day[] {
@@ -137,7 +137,8 @@ function buildWeek(bm: Record<string, Best>, s: Settings): Day[] {
   const take = (r: Recipe) => { for (const k in r.ingredients) used[k] = 1; return r.id };
   const pick = (type: Recipe["type"], prev?: string) => {
     let c = RECIPES.filter(r => r.type === type && allowed(r, s)); if (!c.length) c = RECIPES.filter(r => r.type === type);
-    const c2 = c.filter(r => (cnt[r.id] || 0) < (type === "treat" ? 1 : 2) && r.id !== prev); if (c2.length) c = c2;
+    // každá snídaně a svačina nejvýš 1× týdně (když jich je dost), jinak max 2× a ne dva dny po sobě
+    let c2 = c.filter(r => !cnt[r.id] && r.id !== prev); if (!c2.length) c2 = c.filter(r => (cnt[r.id] || 0) < 2 && r.id !== prev); if (c2.length) c = c2;
     const r = roulette(c, c.map(W)); cnt[r.id] = (cnt[r.id] || 0) + 1; return take(r);
   };
   let td = [...Array(7).keys()].find(d => parseD(addDays(s.shopDate, d)).getDay() === 6); if (td == null) td = 5;

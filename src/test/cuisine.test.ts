@@ -70,3 +70,20 @@ describe("chutě domácnosti", () => {
     expect(czech / total).toBeGreaterThan(0.5);
   });
 });
+
+describe("pestrost", () => {
+  it("snídaně i svačiny do ruky se během týdne neopakují", () => {
+    for (const s of [
+      defaultSettings(today),
+      { ...defaultSettings(today), czechLevel: 2 as const, breakfast: "classic" as const },
+    ]) {
+      for (let n = 0; n < 10; n++) {
+        const plan = generatePlan([], s);
+        for (const slot of ["breakfast", "grab"] as const) {
+          const v = plan.days.map((d) => d[slot]);
+          expect(new Set(v).size, `${slot}: ${v.join(",")}`).toBe(7);
+        }
+      }
+    }
+  });
+});
