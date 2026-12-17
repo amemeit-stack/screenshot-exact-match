@@ -1,0 +1,70 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Outlet, createFileRoute, redirect, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { Suspense } from "react";
+
+import { AppDataProvider } from "@/components/app-data";
+import { Onboarding } from "@/components/onboarding";
+import { BottomNav } from "@/components/shell";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { dealsQuery, householdQuery, plansQuery } from "@/lib/queries";
+
+export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/auth" });
+    return { user: { id: data.user.id, email: data.user.email ?? "" } };
+  },
+  loader: async ({ context }) => {
+    const household = await context.queryClient.ensureQueryData(householdQuery(context.user.id));
+    if (household) {
+      await Promise.all([
+        context.queryClient.ensureQueryData(plansQuery(household.id)),
+        context.queryClient.ensureQueryData(dealsQuery()),
+      ]);
+    }
+  },
+  component: AppLayout,
+  pendingComponent: Loading,
+  errorComponent: LoadError,
+  notFoundComponent: () => <p className="p-6 text-center">Tahle stránka neexistuje.</p>,
+});
+
+function Loading() {
+  return <p className="p-10 text-center text-sm text-muted-foreground">Načítám…</p>;
+}
+
+function LoadError({ reset }: ErrorComponentProps) {
+  const router = useRouter();
+  return (
+    <div className="mx-auto max-w-md p-8 text-center">
+      <p className="font-semibold">Data se nepodařilo načíst.</p>
+      <Button
+        variant="cta"
+        size="touch"
+        className="mt-4"
+        onClick={() => {
+          void router.invalidate();
+          reset();
+        }}
+      >
+        Zkusit znovu
+      </Button>
+    </div>
+  );
+}
+
+function AppLayout() {
+  const { user } = Route.useRouteContext();
+  const { data: household } = useSuspenseQuery(householdQuery(user.id));
+  if (!household) return <Onboarding userId={user.id} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <AppDataProvider user={user} household={household}>
+        <Outlet />
+        <BottomNav />
+      </AppDataProvider>
+    </Suspense>
+  );
+}

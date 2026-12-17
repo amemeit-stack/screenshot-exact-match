@@ -1,0 +1,93 @@
+import { addDays, type Goal, type Person, type Plan, type Settings } from "./planner";
+
+/** Nastavení domácnosti: Settings z planner.ts + adresa tabulky s akcemi. */
+export type AppSettings = Settings & { dealsCsvUrl: string; dealsSyncedAt: string | null };
+
+export const ALL_STORES = ["Lidl", "Kaufland", "Albert", "Billa", "Penny"];
+
+export const GOAL_LABELS: Record<Goal, string> = {
+  tone: "Vyrýsovat bříško a nohy",
+  lose: "Zhubnout",
+  keep: "Udržet",
+  gain: "Nabrat svaly",
+};
+
+export const ACTIVITY_LABELS: [number, string][] = [
+  [1.2, "Sedavá (1.2)"],
+  [1.375, "Lehká (1.375)"],
+  [1.55, "Střední (1.55)"],
+  [1.725, "Vysoká (1.725)"],
+  [1.9, "Velmi vysoká (1.9)"],
+];
+
+export const DIET_LABELS: Record<Settings["diet"], string> = {
+  all: "Jíme všechno",
+  pesc: "Bez masa, ryby ano",
+  veg: "Vegetariánská",
+};
+
+export const NEW_PERSON: Person = {
+  name: "",
+  sex: "f",
+  age: 30,
+  height: 170,
+  weight: 65,
+  activity: 1.375,
+  goal: "keep",
+};
+
+export function defaultSettings(today: string): AppSettings {
+  return {
+    people: [
+      { name: "Mikaela", sex: "f", age: 40, height: 160, weight: 57, activity: 1.375, goal: "tone" },
+      { name: "Jarek", sex: "m", age: 32, height: 185, weight: 90, activity: 1.55, goal: "keep" },
+    ],
+    monthlyBudget: 6000,
+    shopDate: today,
+    shopTime: "17:00",
+    stores: [...ALL_STORES],
+    diet: "all",
+    noLactose: false,
+    noGluten: false,
+    avoid: "cizrna, hummus",
+    asian: true,
+    treat: true,
+    dealsCsvUrl: "",
+    dealsSyncedAt: null,
+  };
+}
+
+/** Doplní chybějící hodnoty uloženého nastavení výchozími. */
+export function normalizeSettings(raw: unknown, today: string): AppSettings {
+  const d = defaultSettings(today);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return d;
+  const r = raw as Partial<AppSettings>;
+  const merged: AppSettings = { ...d, ...r };
+  if (!Array.isArray(merged.people) || merged.people.length === 0) merged.people = d.people;
+  if (!Array.isArray(merged.stores)) merged.stores = d.stores;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(merged.shopDate))) merged.shopDate = today;
+  if (typeof merged.avoid !== "string") merged.avoid = "";
+  return merged;
+}
+
+/** Den nákupu posune po celých týdnech, aby nebyl v minulosti (den v týdnu zůstává). */
+export function rollShopDate(shopDate: string, today: string): string {
+  let d = shopDate;
+  while (d < today) d = addDays(d, 7);
+  return d;
+}
+
+/** Plán je prošlý, když od jeho začátku uběhlo 7 a více dní. */
+export function planExpired(start: string, today: string): boolean {
+  return today >= addDays(start, 7);
+}
+
+/** Plán jde počítat jen pro stejný počet osob, pro jaký vznikl. */
+export function planFits(plan: Plan, s: Settings): boolean {
+  return Array.isArray(plan.days) && plan.days.length === 7 && plan.k.length === s.people.length;
+}
+
+/** Nastavení s dnem nákupu podle plánu (ceny a kalendář se počítají k začátku plánu). */
+export function planSettings<T extends Settings>(s: T, plan: Plan): T {
+  return { ...s, shopDate: plan.start };
+}

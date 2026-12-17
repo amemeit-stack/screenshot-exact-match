@@ -1,0 +1,89 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, Screen } from "@/components/shell";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { defaultSettings } from "@/lib/app-settings";
+import { iso } from "@/lib/planner";
+import { householdQuery } from "@/lib/queries";
+
+export function Onboarding({ userId }: { userId: string }) {
+  const qc = useQueryClient();
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const done = () => qc.invalidateQueries({ queryKey: householdQuery(userId).queryKey });
+
+  const create = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { data, error: e } = await supabase.rpc("create_household", { _name: "Naše domácnost" });
+      if (e) throw e;
+      const settings = defaultSettings(iso(new Date())) as unknown as Json;
+      const up = await supabase.from("households").update({ settings }).eq("id", data);
+      if (up.error) throw up.error;
+      await done();
+    } catch (e) {
+      console.error(e);
+      setError("Domácnost se nepodařilo založit. Zkus to prosím znovu.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const join = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: e } = await supabase.rpc("join_household", { _code: code });
+      if (e) {
+        setError(e.message.includes("invalid_code") ? "Tenhle kód neznáme. Zkontroluj ho prosím." : "Připojení se nepodařilo.");
+        return;
+      }
+      await done();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen title="Vítej v Týdnu na talíři">
+      <Card>
+        <h2 className="text-lg font-extrabold">Začínáme spolu</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Založ domácnost a pak pošli partnerovi kód pozvánky, který najdeš v Profilu.
+        </p>
+        <Button variant="cta" size="touch" className="mt-4 w-full" disabled={busy} onClick={create}>
+          Založit domácnost
+        </Button>
+      </Card>
+      <Card>
+        <h2 className="text-lg font-extrabold">Mám kód pozvánky</h2>
+        <label htmlFor="invite" className="mt-3 block text-sm font-semibold">
+          Kód pozvánky
+        </label>
+        <Input
+          id="invite"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          autoCapitalize="characters"
+          autoComplete="off"
+          className="mt-1 h-12 rounded-xl text-lg tracking-widest"
+        />
+        <Button variant="default" size="touch" className="mt-3 w-full" disabled={busy || code.trim().length < 4} onClick={join}>
+          Připojit se
+        </Button>
+      </Card>
+      {error ? (
+        <p role="alert" className="text-sm font-semibold text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </Screen>
+  );
+}

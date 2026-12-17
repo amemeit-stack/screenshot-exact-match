@@ -10,33 +10,131 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAkceRouteImport } from './routes/_authenticated/akce'
+import { Route as AuthenticatedDenikRouteImport } from './routes/_authenticated/denik'
+import { Route as AuthenticatedJidelnicekRouteImport } from './routes/_authenticated/jidelnicek'
+import { Route as AuthenticatedNakupRouteImport } from './routes/_authenticated/nakup'
+import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated/profil'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAkceRoute = AuthenticatedAkceRouteImport.update({
+  id: '/akce',
+  path: '/akce',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDenikRoute = AuthenticatedDenikRouteImport.update({
+  id: '/denik',
+  path: '/denik',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedJidelnicekRoute = AuthenticatedJidelnicekRouteImport.update({
+  id: '/jidelnicek',
+  path: '/jidelnicek',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedNakupRoute = AuthenticatedNakupRouteImport.update({
+  id: '/nakup',
+  path: '/nakup',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProfilRoute = AuthenticatedProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/akce': typeof AuthenticatedAkceRoute
+  '/denik': typeof AuthenticatedDenikRoute
+  '/jidelnicek': typeof AuthenticatedJidelnicekRoute
+  '/nakup': typeof AuthenticatedNakupRoute
+  '/profil': typeof AuthenticatedProfilRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/akce': typeof AuthenticatedAkceRoute
+  '/denik': typeof AuthenticatedDenikRoute
+  '/jidelnicek': typeof AuthenticatedJidelnicekRoute
+  '/nakup': typeof AuthenticatedNakupRoute
+  '/profil': typeof AuthenticatedProfilRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/akce': typeof AuthenticatedAkceRoute
+  '/_authenticated/denik': typeof AuthenticatedDenikRoute
+  '/_authenticated/jidelnicek': typeof AuthenticatedJidelnicekRoute
+  '/_authenticated/nakup': typeof AuthenticatedNakupRoute
+  '/_authenticated/profil': typeof AuthenticatedProfilRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/akce'
+    | '/denik'
+    | '/jidelnicek'
+    | '/nakup'
+    | '/profil'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/akce'
+    | '/denik'
+    | '/jidelnicek'
+    | '/nakup'
+    | '/profil'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/reset-password'
+    | '/_authenticated/akce'
+    | '/_authenticated/denik'
+    | '/_authenticated/jidelnicek'
+    | '/_authenticated/nakup'
+    | '/_authenticated/profil'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +146,89 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/akce': {
+      id: '/_authenticated/akce'
+      path: '/akce'
+      fullPath: '/akce'
+      preLoaderRoute: typeof AuthenticatedAkceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/denik': {
+      id: '/_authenticated/denik'
+      path: '/denik'
+      fullPath: '/denik'
+      preLoaderRoute: typeof AuthenticatedDenikRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/jidelnicek': {
+      id: '/_authenticated/jidelnicek'
+      path: '/jidelnicek'
+      fullPath: '/jidelnicek'
+      preLoaderRoute: typeof AuthenticatedJidelnicekRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/nakup': {
+      id: '/_authenticated/nakup'
+      path: '/nakup'
+      fullPath: '/nakup'
+      preLoaderRoute: typeof AuthenticatedNakupRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profil': {
+      id: '/_authenticated/profil'
+      path: '/profil'
+      fullPath: '/profil'
+      preLoaderRoute: typeof AuthenticatedProfilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAkceRoute: typeof AuthenticatedAkceRoute
+  AuthenticatedDenikRoute: typeof AuthenticatedDenikRoute
+  AuthenticatedJidelnicekRoute: typeof AuthenticatedJidelnicekRoute
+  AuthenticatedNakupRoute: typeof AuthenticatedNakupRoute
+  AuthenticatedProfilRoute: typeof AuthenticatedProfilRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAkceRoute: AuthenticatedAkceRoute,
+  AuthenticatedDenikRoute: AuthenticatedDenikRoute,
+  AuthenticatedJidelnicekRoute: AuthenticatedJidelnicekRoute,
+  AuthenticatedNakupRoute: AuthenticatedNakupRoute,
+  AuthenticatedProfilRoute: AuthenticatedProfilRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
