@@ -17,9 +17,13 @@ export interface Settings {
   people: Person[]; monthlyBudget: number; shopDate: string; shopTime: string;
   stores: string[]; diet: "all" | "pesc" | "veg"; noLactose: boolean; noGluten: boolean;
   avoid: string; asian: boolean; treat: boolean;
-  // česká kuchyně: posílí česká jídla a odemkne čistě česká (guláš, knedlíky, uzené…); klasické snídaně: bez kaší a jogurtů
-  czech?: boolean; classicBreakfast?: boolean;
+  // Chutě (volitelné): kuchyně 0 = málokdy, 1 = občas, 2 = často; snídaně fit (kaše, jogurty), mix, classic (pečivo, vajíčka).
+  // Bez nich se plán skládá jako dřív (asian = často asijská, česká jen základní jídla).
+  asianLevel?: Level; czechLevel?: Level; breakfast?: "fit" | "mix" | "classic";
 }
+export type Level = 0 | 1 | 2;
+export const asianLevel = (s: Settings): Level => s.asianLevel ?? (s.asian ? 2 : 1);
+export const czechLevel = (s: Settings): Level => s.czechLevel ?? 0;
 export type Slot = "breakfast" | "grab" | "lunch" | "dinner";
 export interface Day { breakfast: string; grab: string; lunch: string; dinner: string; lunchBatch?: number; dinnerBatch?: number; lunchCook?: boolean; dinnerCook?: boolean; treat?: boolean }
 export interface Plan { start: string; days: Day[]; k: number[] }
@@ -56,8 +60,11 @@ export function allowed(r: Recipe, s: Settings) {
   if (s.diet === "pesc" && r.flags.includes("m")) return false;
   if (s.noLactose && r.flags.includes("l")) return false;
   if (s.noGluten && r.flags.includes("g")) return false;
-  if (r.czechOnly && !s.czech) return false;
-  if (r.porridge && s.classicBreakfast) return false;
+  if (r.czechOnly) {
+    const light = r.type === "breakfast" || r.type === "grab";
+    if (!(czechLevel(s) >= 1 || (light && (s.breakfast === "mix" || s.breakfast === "classic")))) return false;
+  }
+  if (r.porridge && s.breakfast === "classic") return false;
   const avoid = s.avoid.toLowerCase().split(",").map(x => x.trim()).filter(Boolean);
   const text = (r.name + " " + Object.keys(r.ingredients).map(k => ITEMS[k].name).join(" ")).toLowerCase();
   return !avoid.some(w => text.includes(w));
@@ -102,6 +109,19 @@ export function dayTotals(day: Day, k: number, p: Person) {
   for (const [slot] of SLOTS) { const r = RM[day[slot]]; if (r) { kcal += recipeKcal(r, p) * k; protein += r.protein * k; veg += r.vegPortions } }
   return { kcal, protein, veg };
 }
+// Váha receptu podle chutí domácnosti (vyváženost dál hlídá skóre kalorií, bílkovin a zeleniny).
+const LEVEL_W = [.25, 1, 3];
+function taste(r: Recipe, s: Settings) {
+  let w = 1;
+  if (r.asian) w *= LEVEL_W[asianLevel(s)];
+  if (r.czech && czechLevel(s) === 2) w *= 3;
+  if (r.type === "breakfast") {
+    if (s.breakfast === "fit" && r.porridge) w *= 2.5;
+    if (s.breakfast === "classic" && r.czech) w *= 2.5;
+    if (s.breakfast === "mix" && r.czech) w *= 1.5;
+  }
+  return w;
+}
 // ---------- generátor týdne
 // Snídaně a "do ruky": max 2× týdně, nikdy dva dny po sobě.
 // Oběd + večeře: várky na 2 dny (4 jídla), obměny se střídají; polévky jen k večeři.
@@ -111,7 +131,7 @@ function buildWeek(bm: Record<string, Best>, s: Settings): Day[] {
   const used: Record<string, 1> = {}, cnt: Record<string, number> = {};
   const W = (r: Recipe) => {
     const ks = Object.keys(r.ingredients), u = ks.filter(k => used[k]).length / ks.length, c = recipeCost(r, bm);
-    return (s.asian && r.asian ? 3 : 1) * (s.czech && r.czech ? 3 : 1) * (1 + 3 * c.dealShare) * Math.pow(.15 + u, 3) / Math.max(.3, c.cost / 30);
+    return taste(r, s) * (1 + 3 * c.dealShare) * Math.pow(.15 + u, 3) / Math.max(.3, c.cost / 30);
   };
   const roulette = <T,>(c: T[], w: number[]) => { let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (x > w[i] && i < c.length - 1) { x -= w[i]; i++ } return c[i] };
   const take = (r: Recipe) => { for (const k in r.ingredients) used[k] = 1; return r.id };
@@ -161,6 +181,8 @@ export function generatePlan(deals: Deal[], s: Settings, have: Record<string, bo
     const sh = shoppingList(plan, bm, s, have);
     let sc = Math.max(0, sh.week - weeklyBudget(s)) * 6 + sh.week * .05;
     for (const d of days) T.forEach((t, i) => { const x = dayTotals(d, k[i], s.people[i]); sc += (Math.abs(x.kcal - t.kcal) / t.kcal * 150 + Math.max(0, t.protein - x.protein) / t.protein * 300 + Math.max(0, 5 - x.veg) * 8) / T.length });
+    // chutě: mírně zvýhodní týdny s jídly, která domácnost má ráda (vyváženost má dál přednost)
+    for (const d of days) for (const [slot] of SLOTS) { const r = RM[d[slot]]; if (r) sc -= Math.log(taste(r, s)) * 1.2 }
     if (sc < bestScore) { bestScore = sc; best = plan }
   }
   return best!;

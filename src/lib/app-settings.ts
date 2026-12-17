@@ -66,8 +66,9 @@ export function defaultSettings(today: string): AppSettings {
     noGluten: false,
     avoid: "",
     asian: true,
-    czech: false,
-    classicBreakfast: false,
+    asianLevel: 1,
+    czechLevel: 1,
+    breakfast: "mix",
     treat: true,
     dealsCsvUrl: "",
     dealsSyncedAt: null,
@@ -84,6 +85,10 @@ export function normalizeSettings(raw: unknown, today: string): AppSettings {
   if (!Array.isArray(merged.stores)) merged.stores = d.stores;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(merged.shopDate))) merged.shopDate = today;
   if (typeof merged.avoid !== "string") merged.avoid = "";
+  // Starší domácnosti bez chutí: zachovat dosavadní plánování (asijská podle přepínače, česká jen základní).
+  if (r.asianLevel === undefined) merged.asianLevel = r.asian === false ? 1 : 2;
+  if (r.czechLevel === undefined) merged.czechLevel = 0;
+  if (r.breakfast === undefined) delete merged.breakfast;
   return merged;
 }
 

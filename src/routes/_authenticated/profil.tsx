@@ -31,7 +31,7 @@ import {
 } from "@/lib/app-settings";
 import { kc } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { target, weeklyBudget, type Goal, type Person, type Settings } from "@/lib/planner";
+import { asianLevel, czechLevel, target, weeklyBudget, type Goal, type Level, type Person, type Settings } from "@/lib/planner";
 import { dealsQuery, householdQuery } from "@/lib/queries";
 import { syncDeals } from "@/lib/sync-deals.functions";
 import { cn } from "@/lib/utils";
@@ -260,12 +260,10 @@ function ProfilePage() {
         </select>
         <label htmlFor="avoid" className="mt-3 block text-sm font-semibold">Nechceme (odděl čárkami)</label>
         <Input id="avoid" className={inputCls} value={draft.avoid} onChange={(e) => set("avoid", e.target.value)} />
+        <Tastes draft={draft} set={set} />
         <div className="mt-3 divide-y divide-border">
           {(
             [
-              ["asian", "Asijská jídla"],
-              ["czech", "Česká kuchyně (guláš, knedlíky, uzené…)"],
-              ["classicBreakfast", "Klasické snídaně (bez kaší a jogurtů)"],
               ["treat", "Sobota na zaprasení"],
               ["noLactose", "Bez laktózy"],
               ["noGluten", "Bez lepku"],
@@ -273,7 +271,7 @@ function ProfilePage() {
           ).map(([key, label]) => (
             <div key={key} className="flex min-h-12 items-center justify-between gap-3">
               <label htmlFor={`sw-${key}`} className="text-sm font-semibold">{label}</label>
-              <Switch id={`sw-${key}`} checked={Boolean(draft[key])} onCheckedChange={(v) => set(key, v)} />
+              <Switch id={`sw-${key}`} checked={draft[key]} onCheckedChange={(v) => set(key, v)} />
             </div>
           ))}
         </div>
@@ -409,5 +407,69 @@ function WorkoutCard({ userId }: { userId: string }) {
         </>
       ) : null}
     </Card>
+  );
+}
+
+const LEVELS: [Level, string][] = [
+  [0, "Málokdy"],
+  [1, "Občas"],
+  [2, "Často"],
+];
+const BREAKFASTS: [NonNullable<Settings["breakfast"]>, string, string][] = [
+  ["fit", "Fit", "kaše, jogurty, vajíčka"],
+  ["mix", "Mix", "střídá fit i pečivo se šunkou"],
+  ["classic", "Klasika", "rohlíky, chleba, vajíčka, párky"],
+];
+
+/** Chutě domácnosti: jak často jaká kuchyně a jaké snídaně. Plán dál hlídá kalorie, bílkoviny a zeleninu. */
+function Tastes({
+  draft,
+  set,
+}: {
+  draft: AppSettings;
+  set: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
+}) {
+  const rows: [string, Level, (l: Level) => void][] = [
+    [
+      "Asijská kuchyně",
+      asianLevel(draft),
+      (l) => {
+        set("asianLevel", l);
+        set("asian", l === 2);
+      },
+    ],
+    ["Česká kuchyně (guláš, knedlíky, uzené…)", czechLevel(draft), (l) => set("czechLevel", l)],
+  ];
+  return (
+    <div className="mt-4 space-y-4">
+      <p className="text-sm text-muted-foreground">
+        Co máte rádi. Jídelníček zůstane vyvážený, jen bude víc toho, co vám chutná.
+      </p>
+      {rows.map(([label, value, onPick]) => (
+        <div key={label}>
+          <p className="text-sm font-semibold">{label}</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={label}>
+            {LEVELS.map(([l, name]) => (
+              <Chip key={l} active={value === l} onClick={() => onPick(l)}>
+                {name}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div>
+        <p className="text-sm font-semibold">Snídaně</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Snídaně">
+          {BREAKFASTS.map(([b, name]) => (
+            <Chip key={b} active={draft.breakfast === b} onClick={() => set("breakfast", b)}>
+              {name}
+            </Chip>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {BREAKFASTS.find(([b]) => b === draft.breakfast)?.[2] ?? "Vyber, jaké snídaně chcete."}
+        </p>
+      </div>
+    </div>
   );
 }
