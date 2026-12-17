@@ -89,3 +89,27 @@ describe("deník", () => {
     expect(planPct([row("breakfast", "ate"), row("lunch", "ate"), row("dinner", "skipped"), row("day", null)])).toBe(67);
   });
 });
+
+
+describe("zdroj akcí z letáků", () => {
+  it("prázdná adresa znamená výchozí akce z letáků", async () => {
+    const { dealsSourceUrl, DEFAULT_DEALS_URL } = await import("@/lib/app-settings");
+    expect(DEFAULT_DEALS_URL).toBe(
+      "https://raw.githubusercontent.com/amemeit-stack/screenshot-exact-match/main/public/akce.json",
+    );
+    expect(dealsSourceUrl("")).toBe(DEFAULT_DEALS_URL);
+    expect(dealsSourceUrl("   ")).toBe(DEFAULT_DEALS_URL);
+    expect(dealsSourceUrl(undefined)).toBe(DEFAULT_DEALS_URL);
+  });
+
+  it("vlastní adresa domácnosti má přednost", async () => {
+    const { dealsSourceUrl } = await import("@/lib/app-settings");
+    expect(dealsSourceUrl(" https://example.com/akce.csv ")).toBe("https://example.com/akce.csv");
+  });
+
+  it("domácnost bez nastavení projde úvodním nastavením", async () => {
+    const { hasSetup, defaultSettings } = await import("@/lib/app-settings");
+    expect(hasSetup({})).toBe(false);
+    expect(hasSetup(defaultSettings("2026-12-17"))).toBe(true);
+  });
+});

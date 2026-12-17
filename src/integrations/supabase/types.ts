@@ -209,6 +209,7 @@ export type Database = {
         Returns: string
       }
       join_household: { Args: { _code: string }; Returns: string }
+      leave_household: { Args: Record<PropertyKey, never>; Returns: string }
       user_household_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]

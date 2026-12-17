@@ -66,11 +66,11 @@ export function AppDataProvider({
     };
   }, [qc, household.id]);
 
-  // Synchronizace akcí z tabulky při otevření aplikace, nejvýš jednou za 6 hodin.
+  // Synchronizace akcí při otevření aplikace, nejvýš jednou za 6 hodin. Bez vlastní adresy se berou výchozí akce.
   const sync = useServerFn(syncDeals);
   const synced = useRef(false);
   useEffect(() => {
-    if (synced.current || !settings.dealsCsvUrl) return;
+    if (synced.current) return;
     const last = settings.dealsSyncedAt ? Date.parse(settings.dealsSyncedAt) : NaN;
     if (Number.isFinite(last) && Date.now() - last < SIX_HOURS) return;
     synced.current = true;

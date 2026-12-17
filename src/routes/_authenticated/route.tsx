@@ -7,6 +7,7 @@ import { Onboarding } from "@/components/onboarding";
 import { BottomNav } from "@/components/shell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { hasSetup } from "@/lib/app-settings";
 import { dealsQuery, householdQuery, plansQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -58,10 +59,10 @@ function LoadError({ reset }: ErrorComponentProps) {
 function AppLayout() {
   const { user } = Route.useRouteContext();
   const { data: household } = useSuspenseQuery(householdQuery(user.id));
-  if (!household) return <Onboarding userId={user.id} />;
+  if (!household || !hasSetup(household.settings)) return <Onboarding userId={user.id} household={household} />;
   return (
     <Suspense fallback={<Loading />}>
-      <AppDataProvider user={user} household={household}>
+      <AppDataProvider key={household.id} user={user} household={household}>
         <Outlet />
         <BottomNav />
       </AppDataProvider>

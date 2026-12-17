@@ -3,6 +3,23 @@ import { addDays, type Goal, type Person, type Plan, type Settings } from "./pla
 /** Nastavení domácnosti: Settings z planner.ts + adresa tabulky s akcemi. */
 export type AppSettings = Settings & { dealsCsvUrl: string; dealsSyncedAt: string | null };
 
+/** Výchozí akce z letáků pro domácnost, která nemá vlastní adresu tabulky. */
+export const DEFAULT_DEALS_URL =
+  "https://raw.githubusercontent.com/amemeit-stack/screenshot-exact-match/main/public/akce.json";
+
+/** Adresa, ze které se akce načítají: vlastní, nebo výchozí, když je pole prázdné. */
+export function dealsSourceUrl(raw: unknown): string {
+  const own = typeof raw === "string" ? raw.trim() : "";
+  return own || DEFAULT_DEALS_URL;
+}
+
+/** Domácnost má uložené nastavení (prošla úvodním nastavením). */
+export function hasSetup(raw: unknown): boolean {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+  const people = (raw as { people?: unknown }).people;
+  return Array.isArray(people) && people.length > 0;
+}
+
 export const ALL_STORES = ["Lidl", "Kaufland", "Albert", "Billa", "Penny"];
 
 export const GOAL_LABELS: Record<Goal, string> = {
@@ -52,7 +69,7 @@ export function defaultSettings(today: string): AppSettings {
     avoid: "cizrna, hummus",
     asian: true,
     treat: true,
-    dealsCsvUrl: "https://raw.githubusercontent.com/amemeit-stack/screenshot-exact-match/main/public/akce.json",
+    dealsCsvUrl: "",
     dealsSyncedAt: null,
   };
 }

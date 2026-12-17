@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
+import { dealsSourceUrl } from "./app-settings";
 import { parseDealsImport } from "./deals";
 import { asJson } from "./queries";
 
@@ -26,7 +27,7 @@ function safeUrl(raw: string): URL | null {
   }
 }
 
-/** Stáhne tabulku akcí (CSV) z adresy v nastavení domácnosti a uloží ji do deals. Max 1× za 6 h. */
+/** Stáhne tabulku akcí z adresy v nastavení domácnosti (nebo z výchozí) a uloží ji do deals. Max 1× za 6 h. */
 export const syncDeals = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ force: z.boolean().default(false) }).parse(d ?? {}))
@@ -47,8 +48,8 @@ export const syncDeals = createServerFn({ method: "POST" })
     const settings = (h.data.settings && typeof h.data.settings === "object" && !Array.isArray(h.data.settings)
       ? h.data.settings
       : {}) as Record<string, Json | undefined>;
-    const rawUrl = typeof settings["dealsCsvUrl"] === "string" ? settings["dealsCsvUrl"].trim() : "";
-    if (!rawUrl) return { status: "no_url" };
+    // Prázdná adresa = výchozí akce z letáků.
+    const rawUrl = dealsSourceUrl(settings["dealsCsvUrl"]);
     const last = typeof settings["dealsSyncedAt"] === "string" ? Date.parse(settings["dealsSyncedAt"]) : NaN;
     if (!data.force && Number.isFinite(last) && Date.now() - last < SIX_HOURS) return { status: "fresh" };
     const url = safeUrl(rawUrl);
@@ -67,12 +68,27 @@ export const syncDeals = createServerFn({ method: "POST" })
 
     const { rows, errors } = parseDealsImport(text, "sync");
     if (!rows.length) return { status: "error", message: errors[0] ?? "V tabulce nejsou žádné akce." };
+    let saved = rows.length;
     let up = await supabase.from("deals").upsert(rows, { onConflict: "id" });
-    // Akci jiné domácnosti nelze přepsat: přidáme jen ty, které ještě neexistují.
+    // Ruční akci jiné domácnosti nelze přepsat: vynecháme ji a zbytek uložíme.
     if (up.error?.code === "42501") {
-      up = await supabase.from("deals").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+      const locked = await supabase
+        .from("deals")
+        .select("id")
+        .neq("household_id", h.data.id)
+        .or("src.is.null,and(src.neq.sync,src.not.like.http*)")
+        .order("id")
+        .limit(1000);
+      if (locked.error) {
+        console.error("sync-deals locked lookup failed", locked.error);
+        return { status: "error", message: "Akce se nepodařilo uložit." };
+      }
+      const skip = new Set(locked.data.map((r) => r.id));
+      const free = rows.filter((r) => !skip.has(r.id));
+      saved = free.length;
+      if (free.length) up = await supabase.from("deals").upsert(free, { onConflict: "id" });
     }
-    if (up.error) {
+    if (saved > 0 && up.error) {
       console.error("sync-deals upsert failed", up.error);
       return { status: "error", message: "Akce se nepodařilo uložit." };
     }
@@ -80,5 +96,5 @@ export const syncDeals = createServerFn({ method: "POST" })
       .from("households")
       .update({ settings: asJson({ ...settings, dealsSyncedAt: new Date().toISOString() }) })
       .eq("id", h.data.id);
-    return { status: "ok", count: rows.length, skipped: errors.length };
+    return { status: "ok", count: saved, skipped: errors.length + rows.length - saved };
   });

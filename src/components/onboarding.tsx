@@ -7,9 +7,9 @@ import { Card, Screen } from "@/components/shell";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultSettings } from "@/lib/app-settings";
 import { iso } from "@/lib/planner";
-import { asJson, householdQuery } from "@/lib/queries";
+import { asJson, householdQuery, type Household } from "@/lib/queries";
 
-export function Onboarding({ userId }: { userId: string }) {
+export function Onboarding({ userId, household }: { userId: string; household: Household | null }) {
   const qc = useQueryClient();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,8 +21,13 @@ export function Onboarding({ userId }: { userId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const { data, error: e } = await supabase.rpc("create_household", { _name: "Naše domácnost" });
-      if (e) throw e;
+      // Po opuštění domácnosti už prázdná domácnost existuje, jen jí chybí nastavení.
+      let data = household?.id;
+      if (!data) {
+        const made = await supabase.rpc("create_household", { _name: "Naše domácnost" });
+        if (made.error) throw made.error;
+        data = made.data;
+      }
       const settings = asJson(defaultSettings(iso(new Date())));
       const up = await supabase.from("households").update({ settings }).eq("id", data);
       if (up.error) throw up.error;

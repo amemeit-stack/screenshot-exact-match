@@ -15,6 +15,13 @@
       "when": 1797497590818,
       "tag": "0001_scope_deals_to_households",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797513560084,
+      "tag": "0002_join_later_leave_household_shared_synced_deals",
+      "breakpoints": true
     }
   ]
 }

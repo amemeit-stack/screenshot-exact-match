@@ -7,6 +7,16 @@ import { toast } from "sonner";
 
 import { useApp, useGenerate } from "@/components/app-data";
 import { Card, Chip, Screen, fieldCls } from "@/components/shell";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -42,6 +52,47 @@ function ProfilePage() {
   const [draft, setDraft] = useState<AppSettings>(app.settings);
   const [formError, setFormError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [joinCode, setJoinCode] = useState("");
+  const [confirm, setConfirm] = useState<"join" | "leave" | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
+
+  const askJoin = () => {
+    setMoveError(null);
+    if (joinCode.trim().toUpperCase() === app.household.invite_code) return setMoveError("V téhle domácnosti už jsi.");
+    setConfirm("join");
+  };
+
+  /** Přechod do jiné domácnosti nebo odchod do nové prázdné. */
+  const move = async (kind: "join" | "leave") => {
+    setConfirm(null);
+    setMoving(true);
+    setMoveError(null);
+    try {
+      const { error } =
+        kind === "join"
+          ? await supabase.rpc("join_household", { _code: joinCode })
+          : await supabase.rpc("leave_household");
+      if (error) {
+        setMoveError(
+          error.message.includes("invalid_code")
+            ? "Tenhle kód neznáme. Zkontroluj ho prosím."
+            : kind === "join"
+              ? "Připojení se nepodařilo."
+              : "Domácnost se nepodařilo opustit.",
+        );
+        return;
+      }
+      if (kind === "join") toast.success("Jsi v nové domácnosti.");
+      await navigate({ to: "/jidelnicek" });
+      await qc.invalidateQueries();
+    } catch (e) {
+      console.error(e);
+      setMoveError(kind === "join" ? "Připojení se nepodařilo." : "Domácnost se nepodařilo opustit.");
+    } finally {
+      setMoving(false);
+    }
+  };
 
   const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setPerson = (i: number, patch: Partial<Person>) =>
@@ -68,7 +119,6 @@ function ProfilePage() {
     setSyncing(true);
     try {
       await app.saveSettings({ ...app.settings, dealsCsvUrl: draft.dealsCsvUrl.trim() });
-      if (!draft.dealsCsvUrl.trim()) return void toast.success("Adresa je smazaná.");
       const r = await sync({ data: { force: true } });
       if (r.status === "ok") {
         toast.success(`Načteno akcí: ${r.count}${r.skipped ? `, přeskočeno řádků: ${r.skipped}` : ""}`);
@@ -250,7 +300,7 @@ function ProfilePage() {
           onChange={(e) => set("dealsCsvUrl", e.target.value)}
         />
         <p className="mt-1 text-xs text-muted-foreground">
-          Při otevření aplikace se akce z tabulky načtou samy, nejvýš jednou za 6 hodin.
+          Nech prázdné pro výchozí akce z letáků. Při otevření aplikace se akce načtou samy, nejvýš jednou za 6 hodin.
         </p>
         <Button variant="default" size="touch" className="mt-3 w-full" disabled={syncing} onClick={() => void saveUrlAndSync()}>
           {syncing ? "Načítám…" : "Uložit adresu a načíst akce"}
@@ -268,10 +318,48 @@ function ProfilePage() {
             Kopírovat
           </Button>
         </div>
-        <Button variant="outline" size="touch" className="mt-4 w-full" onClick={() => void signOut()}>
+        <label htmlFor="join-code" className="mt-5 block text-sm font-semibold">Připojit se k jiné domácnosti</label>
+        <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <Input
+            id="join-code"
+            placeholder="Kód pozvánky"
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+            autoCapitalize="characters"
+            autoComplete="off"
+            className="h-11 rounded-xl tracking-widest"
+          />
+          <Button variant="default" size="touch" disabled={moving || joinCode.trim().length < 4} onClick={askJoin}>
+            Připojit
+          </Button>
+        </div>
+        {moveError ? (
+          <p role="alert" className="mt-2 text-sm font-semibold text-destructive">{moveError}</p>
+        ) : null}
+        <Button variant="outline" size="touch" className="mt-4 w-full text-destructive" disabled={moving} onClick={() => setConfirm("leave")}>
+          Opustit domácnost
+        </Button>
+        <Button variant="outline" size="touch" className="mt-3 w-full" onClick={() => void signOut()}>
           Odhlásit se
         </Button>
       </Card>
+
+      <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirm === "leave" ? "Opustit domácnost?" : "Připojit se k jiné domácnosti?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm === "leave"
+                ? "Přestaneš vidět plán a deník téhle domácnosti. Pokud jsi v ní sám/sama, smažou se. Dostaneš novou prázdnou domácnost a projdeš úvodním nastavením. Pokračovat?"
+                : "Tvůj současný plán a deník se smažou a uvidíš plán domácnosti, ke které se připojuješ. Pokračovat?"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Zrušit</AlertDialogCancel>
+            <AlertDialogAction onClick={() => confirm && void move(confirm)}>Pokračovat</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Screen>
   );
 }
