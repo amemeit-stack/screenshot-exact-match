@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { defaultSettings, planExpired, rollShopDate } from "@/lib/app-settings";
-import { dealStatus, parseDealsImport } from "@/lib/deals";
+import { dealStatus, dealsInStores, parseDealsImport } from "@/lib/deals";
 import { target, weeklyBudget } from "@/lib/planner";
 
 describe("výchozí domácnost", () => {
@@ -35,6 +35,12 @@ describe("týden", () => {
 });
 
 describe("akce", () => {
+  it("ukáže jen akce ze zaškrtnutých obchodů, ostatní až na vyžádání", () => {
+    const rows = [{ store: "Lidl" }, { store: "Tesco" }, { store: "Albert" }];
+    expect(dealsInStores(rows, ["Lidl", "Albert"])).toEqual([{ store: "Lidl" }, { store: "Albert" }]);
+    expect(dealsInStores(rows, ["Lidl", "Albert"], true)).toEqual(rows);
+    expect(dealsInStores(rows, ["Penny"])).toEqual([]);
+  });
   it("rozliší akci, která teprve začne, běží a skončila", () => {
     const d = { from: "2026-12-10", to: "2026-12-16" };
     expect(dealStatus(d, "2026-12-09")).toBe("upcoming");

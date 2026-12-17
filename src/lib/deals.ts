@@ -28,6 +28,11 @@ export function toDeal(r: DealRow): Deal {
   return d;
 }
 
+/** Akce z obchodů, kde domácnost nakupuje; s `all` i z ostatních. */
+export function dealsInStores<T extends { store: string }>(rows: T[], stores: string[], all = false): T[] {
+  return all ? rows : rows.filter((d) => stores.includes(d.store));
+}
+
 export type DealStatus = "upcoming" | "live" | "ended";
 
 export function dealStatus(d: { from: string; to: string }, today: string): DealStatus {

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { ALL_STORES } from "@/lib/app-settings";
-import { dealStatus, parseDealsImport, toDeal, type DealRow } from "@/lib/deals";
+import { dealStatus, dealsInStores, parseDealsImport, toDeal, type DealRow } from "@/lib/deals";
 import { amount, fmtDate, price } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { ITEMS, addDays, discount } from "@/lib/planner";
@@ -31,13 +31,18 @@ const ITEM_OPTIONS = Object.values(ITEMS).sort((a, b) => a.name.localeCompare(b.
 
 function DealsPage() {
   const { dealRows, settings, today } = useApp();
-  const { store } = Route.useSearch();
+  const search = Route.useSearch();
+  const [showAll, setShowAll] = useState(false);
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
 
-  const stores = [...new Set([...settings.stores, ...dealRows.map((d) => d.store)])];
+  // Jen obchody zaškrtnuté v Profilu; ostatní až po „Zobrazit i ostatní obchody“ (neukládá se).
+  const shown = dealsInStores(dealRows, settings.stores, showAll);
+  const stores = showAll ? [...new Set([...settings.stores, ...dealRows.map((d) => d.store)])] : settings.stores;
+  const store = search.store && stores.includes(search.store) ? search.store : undefined;
+  const hidden = dealRows.length - dealsInStores(dealRows, settings.stores).length;
   const rank = { live: 0, upcoming: 1, ended: 2 } as const;
-  const list = dealRows
+  const list = shown
     .filter((d) => !store || d.store === store)
     .map((d) => ({ d, status: dealStatus(d, today) }))
     .sort((a, b) => rank[a.status] - rank[b.status] || a.d.to.localeCompare(b.d.to) || a.d.id.localeCompare(b.d.id));
@@ -66,11 +71,22 @@ function DealsPage() {
           </Chip>
         ))}
       </div>
+      {hidden > 0 ? (
+        <button
+          type="button"
+          className="-my-2 min-h-11 self-start text-sm font-bold text-primary underline"
+          onClick={() => setShowAll((v) => !v)}
+        >
+          {showAll ? "Zobrazit jen moje obchody" : "Zobrazit i ostatní obchody"}
+        </button>
+      ) : null}
 
       {list.length === 0 ? (
         <Card>
           <p className="text-sm text-muted-foreground">
-            Zatím tu žádné akce nejsou. Přidej je z letáku, naimportuj, nebo v Profilu vyplň adresu tabulky s akcemi.
+            {shown.length === 0 && !showAll
+              ? "Ve tvých obchodech teď nejsou žádné akce. Obchody změníš v Profilu."
+              : "Zatím tu žádné akce nejsou. Přidej je z letáku, naimportuj, nebo v Profilu vyplň adresu tabulky s akcemi."}
           </p>
         </Card>
       ) : (
@@ -103,7 +119,7 @@ function DealsPage() {
         </Card>
       )}
 
-      <AddDeal stores={[...new Set([...stores, ...ALL_STORES])]} today={today} onSave={save} />
+      <AddDeal stores={[...new Set([...settings.stores, ...ALL_STORES, ...dealRows.map((d) => d.store)])]} today={today} onSave={save} />
       <ImportDeals onSave={save} />
     </Screen>
   );
