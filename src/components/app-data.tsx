@@ -3,11 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import { normalizeSettings, rollShopDate, type AppSettings } from "@/lib/app-settings";
 import { toDeal, type DealRow } from "@/lib/deals";
 import { generatePlan, iso, type Deal, type Plan } from "@/lib/planner";
-import { dealsQuery, householdQuery, plansQuery, type Household, type PlanRow } from "@/lib/queries";
+import { asJson, dealsQuery, householdQuery, plansQuery, type Household, type JsonValue, type PlanRow } from "@/lib/queries";
 import { syncDeals } from "@/lib/sync-deals.functions";
 
 type PlanPatch = Partial<Pick<PlanRow, "plan" | "have" | "bought" | "spent">>;
@@ -86,10 +85,10 @@ export function AppDataProvider({
 
   const saveSettings = useCallback(
     async (s: AppSettings) => {
-      const json = s as unknown as Json;
+      const json = asJson(s);
       const { error } = await supabase.from("households").update({ settings: json }).eq("id", household.id);
       if (error) throw error;
-      qc.setQueryData(householdQuery(user.id).queryKey, { ...household, settings: json });
+      qc.setQueryData(householdQuery(user.id).queryKey, (): Household => ({ ...household, settings: json }));
     },
     [qc, household, user.id],
   );
@@ -98,10 +97,12 @@ export function AppDataProvider({
     async (id: string, patch: PlanPatch) => {
       const key = plansQuery(household.id).queryKey;
       qc.setQueryData(key, (old) => old?.map((p) => (p.id === id ? { ...p, ...patch } : p)));
-      const { error } = await supabase
-        .from("plans")
-        .update(patch as unknown as { plan?: Json; have?: Json; bought?: Json; spent?: number | null })
-        .eq("id", id);
+      const row: { plan?: JsonValue; have?: JsonValue; bought?: JsonValue; spent?: number | null } = {};
+      if (patch.plan !== undefined) row.plan = asJson(patch.plan);
+      if (patch.have !== undefined) row.have = asJson(patch.have);
+      if (patch.bought !== undefined) row.bought = asJson(patch.bought);
+      if (patch.spent !== undefined) row.spent = patch.spent;
+      const { error } = await supabase.from("plans").update(row).eq("id", id);
       if (error) {
         void qc.invalidateQueries({ queryKey: key });
         throw error;
@@ -115,8 +116,8 @@ export function AppDataProvider({
       const { error } = await supabase.from("plans").insert({
         household_id: household.id,
         start: plan.start,
-        plan: plan as unknown as Json,
-        have: have as Json,
+        plan: asJson(plan),
+        have: asJson(have),
       });
       if (error) throw error;
       await qc.invalidateQueries({ queryKey: plansQuery(household.id).queryKey });

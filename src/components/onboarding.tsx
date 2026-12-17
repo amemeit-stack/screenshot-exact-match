@@ -5,10 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, Screen } from "@/components/shell";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import { defaultSettings } from "@/lib/app-settings";
 import { iso } from "@/lib/planner";
-import { householdQuery } from "@/lib/queries";
+import { asJson, householdQuery } from "@/lib/queries";
 
 export function Onboarding({ userId }: { userId: string }) {
   const qc = useQueryClient();
@@ -24,7 +23,7 @@ export function Onboarding({ userId }: { userId: string }) {
     try {
       const { data, error: e } = await supabase.rpc("create_household", { _name: "Naše domácnost" });
       if (e) throw e;
-      const settings = defaultSettings(iso(new Date())) as unknown as Json;
+      const settings = asJson(defaultSettings(iso(new Date())));
       const up = await supabase.from("households").update({ settings }).eq("id", data);
       if (up.error) throw up.error;
       await done();

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
 import { parseDealsImport } from "./deals";
+import { asJson } from "./queries";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 
@@ -73,7 +74,7 @@ export const syncDeals = createServerFn({ method: "POST" })
     }
     await supabase
       .from("households")
-      .update({ settings: { ...settings, dealsSyncedAt: new Date().toISOString() } as Json })
+      .update({ settings: asJson({ ...settings, dealsSyncedAt: new Date().toISOString() }) })
       .eq("id", h.data.id);
     return { status: "ok", count: rows.length, skipped: errors.length };
   });

@@ -2,13 +2,17 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+
+/** JSON hodnota pro sloupce, které nesmí být null. */
+export type JsonValue = NonNullable<Json>;
+export const asJson = (v: unknown) => v as JsonValue;
 import type { DealRow } from "./deals";
 import type { Plan } from "./planner";
 
 export interface Household {
   id: string;
   name: string;
-  settings: Json;
+  settings: JsonValue;
   invite_code: string;
 }
 
