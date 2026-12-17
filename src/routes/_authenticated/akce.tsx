@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { ALL_STORES } from "@/lib/app-settings";
-import { dealStatus, dealsInStores, parseDealsImport, toDeal, type DealRow } from "@/lib/deals";
+import { dealStatus, dealsInStores, parseDealsImport, toDeal, toggleStoreList, type DealRow } from "@/lib/deals";
 import { amount, fmtDate, price } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { ITEMS, addDays, discount } from "@/lib/planner";
@@ -30,20 +30,27 @@ export const Route = createFileRoute("/_authenticated/akce")({
 const ITEM_OPTIONS = Object.values(ITEMS).sort((a, b) => a.name.localeCompare(b.name, "cs"));
 
 function DealsPage() {
-  const { dealRows, settings, today } = useApp();
-  const search = Route.useSearch();
-  const [showAll, setShowAll] = useState(false);
-  const navigate = Route.useNavigate();
+  const { dealRows, settings, saveSettings, today } = useApp();
   const qc = useQueryClient();
+  const [savingStores, setSavingStores] = useState(false);
 
-  // Jen obchody zaškrtnuté v Profilu; ostatní až po „Zobrazit i ostatní obchody“ (neukládá se).
-  const shown = dealsInStores(dealRows, settings.stores, showAll);
-  const stores = showAll ? [...new Set([...settings.stores, ...dealRows.map((d) => d.store)])] : settings.stores;
-  const store = search.store && stores.includes(search.store) ? search.store : undefined;
-  const hidden = dealRows.length - dealsInStores(dealRows, settings.stores).length;
+  // Zaškrtnuté obchody jsou obchody domácnosti (stejné jako v Profilu, platí i pro jídelníček a nákup).
+  const stores = [...new Set([...ALL_STORES, ...settings.stores, ...dealRows.map((d) => d.store)])];
+  const shown = dealsInStores(dealRows, settings.stores);
+  const toggleStore = async (s: string) => {
+    const next = toggleStoreList(settings.stores, s);
+    if (!next) return void toast.error("Nech zaškrtnutý aspoň jeden obchod.");
+    setSavingStores(true);
+    try {
+      await saveSettings({ ...settings, stores: next });
+    } catch {
+      toast.error("Obchody se nepodařilo uložit. Zkus to znovu.");
+    } finally {
+      setSavingStores(false);
+    }
+  };
   const rank = { live: 0, upcoming: 1, ended: 2 } as const;
   const list = shown
-    .filter((d) => !store || d.store === store)
     .map((d) => ({ d, status: dealStatus(d, today) }))
     .sort((a, b) => rank[a.status] - rank[b.status] || a.d.to.localeCompare(b.d.to) || a.d.id.localeCompare(b.d.id));
 
@@ -61,31 +68,24 @@ function DealsPage() {
     <Screen title="Akce" header={<p className="mt-1 text-sm font-semibold opacity-90">Z letáků, společné pro všechny</p>}>
       <FreezerBox />
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtr podle obchodu">
-        <Chip active={!store} onClick={() => void navigate({ to: ".", search: {} })}>
-          Vše
-        </Chip>
-        {stores.map((s) => (
-          <Chip key={s} active={store === s} onClick={() => void navigate({ to: ".", search: { store: s } })}>
-            {s}
-          </Chip>
-        ))}
+      <div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Obchody, ze kterých chci vidět akce">
+          {stores.map((s) => (
+            <Chip key={s} active={settings.stores.includes(s)} onClick={() => !savingStores && void toggleStore(s)}>
+              {s}
+            </Chip>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Zaklikni obchody, kam chodíš. Akce, jídelníček i nákup se pak počítají jen z nich.
+        </p>
       </div>
-      {hidden > 0 ? (
-        <button
-          type="button"
-          className="-my-2 min-h-11 self-start text-sm font-bold text-primary underline"
-          onClick={() => setShowAll((v) => !v)}
-        >
-          {showAll ? "Zobrazit jen moje obchody" : "Zobrazit i ostatní obchody"}
-        </button>
-      ) : null}
 
       {list.length === 0 ? (
         <Card>
           <p className="text-sm text-muted-foreground">
-            {shown.length === 0 && !showAll
-              ? "Ve tvých obchodech teď nejsou žádné akce. Obchody změníš v Profilu."
+            {dealRows.length > 0
+              ? "Ve vybraných obchodech teď nejsou žádné akce. Zaklikni další obchod nahoře."
               : "Zatím tu žádné akce nejsou. Přidej je z letáku, naimportuj, nebo v Profilu vyplň adresu tabulky s akcemi."}
           </p>
         </Card>

@@ -70,3 +70,15 @@ describe("cvičení", () => {
     );
   });
 });
+
+describe("výběr obchodů v akcích", () => {
+  it("jde zakliknout víc obchodů naráz, ale ne odškrtnout všechny", async () => {
+    const { toggleStoreList, dealsInStores } = await import("@/lib/deals");
+    const a = toggleStoreList(["Lidl"], "Penny");
+    expect(a).toEqual(["Lidl", "Penny"]);
+    expect(toggleStoreList(a!, "Lidl")).toEqual(["Penny"]);
+    expect(toggleStoreList(["Penny"], "Penny")).toBeNull();
+    const rows = [{ store: "Lidl" }, { store: "Penny" }, { store: "Albert" }];
+    expect(dealsInStores(rows, ["Lidl", "Penny"]).map((r) => r.store)).toEqual(["Lidl", "Penny"]);
+  });
+});

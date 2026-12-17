@@ -33,6 +33,13 @@ export function dealsInStores<T extends { store: string }>(rows: T[], stores: st
   return all ? rows : rows.filter((d) => stores.includes(d.store));
 }
 
+/** Přidá nebo odebere obchod; poslední obchod odebrat nejde (vrátí null). */
+export function toggleStoreList(stores: string[], s: string): string[] | null {
+  if (!stores.includes(s)) return [...stores, s];
+  const next = stores.filter((x) => x !== s);
+  return next.length ? next : null;
+}
+
 export type DealStatus = "upcoming" | "live" | "ended";
 
 export function dealStatus(d: { from: string; to: string }, today: string): DealStatus {
