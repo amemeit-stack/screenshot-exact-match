@@ -264,6 +264,8 @@ function ProfilePage() {
           {(
             [
               ["asian", "Asijská jídla"],
+              ["czech", "Česká kuchyně (guláš, knedlíky, uzené…)"],
+              ["classicBreakfast", "Klasické snídaně (bez kaší a jogurtů)"],
               ["treat", "Sobota na zaprasení"],
               ["noLactose", "Bez laktózy"],
               ["noGluten", "Bez lepku"],
@@ -271,7 +273,7 @@ function ProfilePage() {
           ).map(([key, label]) => (
             <div key={key} className="flex min-h-12 items-center justify-between gap-3">
               <label htmlFor={`sw-${key}`} className="text-sm font-semibold">{label}</label>
-              <Switch id={`sw-${key}`} checked={draft[key]} onCheckedChange={(v) => set(key, v)} />
+              <Switch id={`sw-${key}`} checked={Boolean(draft[key])} onCheckedChange={(v) => set(key, v)} />
             </div>
           ))}
         </div>

@@ -66,6 +66,8 @@ export function defaultSettings(today: string): AppSettings {
     noGluten: false,
     avoid: "",
     asian: true,
+    czech: false,
+    classicBreakfast: false,
     treat: true,
     dealsCsvUrl: "",
     dealsSyncedAt: null,

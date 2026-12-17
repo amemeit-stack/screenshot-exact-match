@@ -8,6 +8,7 @@ export interface Recipe {
   id: string; type: "breakfast" | "grab" | "main" | "treat"; batch: string | null; asian: boolean;
   notPackable: boolean; name: string; kcal: number; protein: number; vegPortions: number;
   flags: string; ingredients: Record<string, number>; steps: string;
+  czech?: boolean; czechOnly?: boolean; porridge?: boolean;
 }
 export interface Deal { id: string; store: string; item: string; name?: string; pack: number; price: number; from: string; to: string; note?: string }
 export type Goal = "tone" | "lose" | "keep" | "gain";
@@ -16,6 +17,8 @@ export interface Settings {
   people: Person[]; monthlyBudget: number; shopDate: string; shopTime: string;
   stores: string[]; diet: "all" | "pesc" | "veg"; noLactose: boolean; noGluten: boolean;
   avoid: string; asian: boolean; treat: boolean;
+  // česká kuchyně: posílí česká jídla a odemkne čistě česká (guláš, knedlíky, uzené…); klasické snídaně: bez kaší a jogurtů
+  czech?: boolean; classicBreakfast?: boolean;
 }
 export type Slot = "breakfast" | "grab" | "lunch" | "dinner";
 export interface Day { breakfast: string; grab: string; lunch: string; dinner: string; lunchBatch?: number; dinnerBatch?: number; lunchCook?: boolean; dinnerCook?: boolean; treat?: boolean }
@@ -30,9 +33,9 @@ const SHARE: Record<Slot, number> = { breakfast: .27, grab: .08, lunch: .35, din
 // trvanlivé zásoby: do týdenního rozpočtu se počítá jen spotřeba
 const DURABLE = new Set(["vlocky", "ryze", "testo", "nudle", "cocka", "fazole", "rajkon", "kokos", "mouka", "mandle", "arasid", "wokmix", "spenat", "ovoce", "losos", "tunak"]);
 // přílohy: kdo se rýsuje / hubne, dostane jich 70 %, kdo nabírá 120 %
-export const CARB_KCAL: Record<string, number> = { ryze: 3.6, testo: 3.6, nudle: 3.6, vlocky: 3.7, chleb: 2.4, kvasak: 2.5, brambory: .8, tortilla: 180, bulky: 250, mouka: 3.5 };
-const MEAT = ["kure", "stehna", "mlete", "hovezi", "vepro", "kapr", "losos", "tunak"];
-export const FREEZABLE = new Set(["kure", "stehna", "mlete", "hovezi", "vepro", "kapr", "losos", "sunka", "eidam", "chleb", "kvasak", "bulky", "tortilla", "wokmix", "spenat", "ovoce"]);
+export const CARB_KCAL: Record<string, number> = { ryze: 3.6, testo: 3.6, nudle: 3.6, vlocky: 3.7, chleb: 2.4, kvasak: 2.5, brambory: .8, tortilla: 180, bulky: 250, mouka: 3.5, rohliky: 130, knedlik: 2.3 };
+const MEAT = ["kure", "stehna", "mlete", "hovezi", "vepro", "kapr", "losos", "tunak", "gulas", "uzene", "klobasa", "parky"];
+export const FREEZABLE = new Set(["kure", "stehna", "mlete", "hovezi", "vepro", "kapr", "losos", "sunka", "eidam", "chleb", "kvasak", "bulky", "tortilla", "wokmix", "spenat", "ovoce", "parky", "klobasa", "uzene", "gulas", "knedlik", "rohliky", "maslo"]);
 // ---------- datumy (vždy lokální, ne UTC)
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const parseD = (s: string) => { const [a, b, c] = s.split("-").map(Number); return new Date(a, b - 1, c) };
@@ -53,6 +56,8 @@ export function allowed(r: Recipe, s: Settings) {
   if (s.diet === "pesc" && r.flags.includes("m")) return false;
   if (s.noLactose && r.flags.includes("l")) return false;
   if (s.noGluten && r.flags.includes("g")) return false;
+  if (r.czechOnly && !s.czech) return false;
+  if (r.porridge && s.classicBreakfast) return false;
   const avoid = s.avoid.toLowerCase().split(",").map(x => x.trim()).filter(Boolean);
   const text = (r.name + " " + Object.keys(r.ingredients).map(k => ITEMS[k].name).join(" ")).toLowerCase();
   return !avoid.some(w => text.includes(w));
@@ -106,7 +111,7 @@ function buildWeek(bm: Record<string, Best>, s: Settings): Day[] {
   const used: Record<string, 1> = {}, cnt: Record<string, number> = {};
   const W = (r: Recipe) => {
     const ks = Object.keys(r.ingredients), u = ks.filter(k => used[k]).length / ks.length, c = recipeCost(r, bm);
-    return (s.asian && r.asian ? 3 : 1) * (1 + 3 * c.dealShare) * Math.pow(.15 + u, 3) / Math.max(.3, c.cost / 30);
+    return (s.asian && r.asian ? 3 : 1) * (s.czech && r.czech ? 3 : 1) * (1 + 3 * c.dealShare) * Math.pow(.15 + u, 3) / Math.max(.3, c.cost / 30);
   };
   const roulette = <T,>(c: T[], w: number[]) => { let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (x > w[i] && i < c.length - 1) { x -= w[i]; i++ } return c[i] };
   const take = (r: Recipe) => { for (const k in r.ingredients) used[k] = 1; return r.id };
@@ -128,6 +133,7 @@ function buildWeek(bm: Record<string, Best>, s: Settings): Day[] {
   while (i < slots.length) {
     let bs = Object.keys(BATCHES).filter(b => !usedB[b] && BATCHES[b].some(r => allowed(r, s)));
     if (s.diet === "all" && veg >= 1) { const m = bs.filter(meaty); if (m.length) bs = m }
+    if (!bs.length) bs = Object.keys(BATCHES).filter(b => BATCHES[b].some(r => allowed(r, s)));
     if (!bs.length) bs = Object.keys(BATCHES);
     const b = roulette(bs, bs.map(b => { const v = BATCHES[b].filter(r => allowed(r, s)); const vv = v.length ? v : BATCHES[b]; return (s.diet === "all" && meaty(b) ? 2.5 : 1) * vv.reduce((a, r) => a + W(r), 0) / vv.length }));
     usedB[b] = 1; if (!meaty(b)) veg++;
@@ -168,8 +174,9 @@ export function swapMeal(plan: Plan, d: number, slot: Slot, s: Settings, deals: 
     for (let e = 0; e < 7; e++) for (const t of ["lunch", "dinner"] as const) if (days[e][t === "lunch" ? "lunchBatch" : "dinnerBatch"] === bi && RM[days[e][t]].type === "main") sl.push([e, t]);
     const inWeek = new Set(days.flatMap(x => [RM[x.lunch]?.batch, RM[x.dinner]?.batch]));
     let bs = Object.keys(BATCHES).filter(b => !inWeek.has(b) && BATCHES[b].some(r => allowed(r, s)));
+    if (!bs.length) bs = Object.keys(BATCHES).filter(b => b !== cur.batch && BATCHES[b].some(r => allowed(r, s)));
     if (!bs.length) bs = Object.keys(BATCHES).filter(b => b !== cur.batch);
-    const b = bs[Math.floor(Math.random() * bs.length)], vs = BATCHES[b].filter(r => allowed(r, s));
+    const b = bs[Math.floor(Math.random() * bs.length)], va = BATCHES[b].filter(r => allowed(r, s)), vs = va.length ? va : BATCHES[b];
     sl.forEach(([e, t], j) => { let r = vs[j % vs.length]; if (t === "lunch" && r.notPackable) r = vs.find(x => !x.notPackable) || r; days[e][t] = r.id });
     return p;
   }

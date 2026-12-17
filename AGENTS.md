@@ -31,7 +31,7 @@ use the editor.
 
 ## Project rules
 
-- `src/lib/planner.ts` and `src/data/catalog.json` are supplied by the user: call the planner, never rewrite or re-derive its logic in UI code. Why: the user owns the planning rules. The only local changes are the `@ts-nocheck` header and `export` on `CARB_KCAL`/`carbFactor`.
+- `src/lib/planner.ts` and `src/data/catalog.json` are supplied by the user: call the planner, never rewrite or re-derive its logic in UI code. Why: the user owns the planning rules. Local changes: the `@ts-nocheck` header, `export` on `CARB_KCAL`/`carbFactor`, and (asked by the user 17. 12.) the opt-in `czech`/`classicBreakfast` settings with recipe flags `czech`/`czechOnly`/`porridge`; with both off the planner behaves as supplied.
 - All dates and "today" are local-time `YYYY-MM-DD` strings via `iso`/`parseD`/`addDays` from the planner; never `toISOString()` for dates. Why: UTC shifts the day for Czech users.
 - Household data is read and written from the browser with the generated client under RLS; `households.settings` holds `AppSettings` (planner `Settings` plus app-only keys). Why: both phones share one household row.
 - Deals sync runs as a server function (`src/lib/sync-deals.functions.ts`), not an edge function. Why: edge functions are not used on this stack.
