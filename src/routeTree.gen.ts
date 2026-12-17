@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAkceRouteImport } from './routes/_authenticated/akce'
+import { Route as AuthenticatedCviceniRouteImport } from './routes/_authenticated/cviceni'
 import { Route as AuthenticatedDenikRouteImport } from './routes/_authenticated/denik'
 import { Route as AuthenticatedJidelnicekRouteImport } from './routes/_authenticated/jidelnicek'
 import { Route as AuthenticatedNakupRouteImport } from './routes/_authenticated/nakup'
@@ -43,6 +44,11 @@ const AuthenticatedAkceRoute = AuthenticatedAkceRouteImport.update({
   path: '/akce',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCviceniRoute = AuthenticatedCviceniRouteImport.update({
+  id: '/cviceni',
+  path: '/cviceni',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDenikRoute = AuthenticatedDenikRouteImport.update({
   id: '/denik',
   path: '/denik',
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/akce': typeof AuthenticatedAkceRoute
+  '/cviceni': typeof AuthenticatedCviceniRoute
   '/denik': typeof AuthenticatedDenikRoute
   '/jidelnicek': typeof AuthenticatedJidelnicekRoute
   '/nakup': typeof AuthenticatedNakupRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/akce': typeof AuthenticatedAkceRoute
+  '/cviceni': typeof AuthenticatedCviceniRoute
   '/denik': typeof AuthenticatedDenikRoute
   '/jidelnicek': typeof AuthenticatedJidelnicekRoute
   '/nakup': typeof AuthenticatedNakupRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/akce': typeof AuthenticatedAkceRoute
+  '/_authenticated/cviceni': typeof AuthenticatedCviceniRoute
   '/_authenticated/denik': typeof AuthenticatedDenikRoute
   '/_authenticated/jidelnicek': typeof AuthenticatedJidelnicekRoute
   '/_authenticated/nakup': typeof AuthenticatedNakupRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/akce'
+    | '/cviceni'
     | '/denik'
     | '/jidelnicek'
     | '/nakup'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/akce'
+    | '/cviceni'
     | '/denik'
     | '/jidelnicek'
     | '/nakup'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/akce'
+    | '/_authenticated/cviceni'
     | '/_authenticated/denik'
     | '/_authenticated/jidelnicek'
     | '/_authenticated/nakup'
@@ -174,6 +186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAkceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/cviceni': {
+      id: '/_authenticated/cviceni'
+      path: '/cviceni'
+      fullPath: '/cviceni'
+      preLoaderRoute: typeof AuthenticatedCviceniRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/denik': {
       id: '/_authenticated/denik'
       path: '/denik'
@@ -207,6 +226,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAkceRoute: typeof AuthenticatedAkceRoute
+  AuthenticatedCviceniRoute: typeof AuthenticatedCviceniRoute
   AuthenticatedDenikRoute: typeof AuthenticatedDenikRoute
   AuthenticatedJidelnicekRoute: typeof AuthenticatedJidelnicekRoute
   AuthenticatedNakupRoute: typeof AuthenticatedNakupRoute
@@ -215,6 +235,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAkceRoute: AuthenticatedAkceRoute,
+  AuthenticatedCviceniRoute: AuthenticatedCviceniRoute,
   AuthenticatedDenikRoute: AuthenticatedDenikRoute,
   AuthenticatedJidelnicekRoute: AuthenticatedJidelnicekRoute,
   AuthenticatedNakupRoute: AuthenticatedNakupRoute,

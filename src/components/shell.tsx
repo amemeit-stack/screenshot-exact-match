@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, NotebookPen, ShoppingBasket, Tag, UserRound } from "lucide-react";
+import { CalendarDays, Dumbbell, NotebookPen, ShoppingBasket, Tag, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -21,20 +21,23 @@ export function Screen({ title, header, children }: { title: string; header?: Re
 
 const TABS = [
   { to: "/jidelnicek", label: "Jídelníček", icon: CalendarDays },
+  { to: "/cviceni", label: "Cvičení", icon: Dumbbell },
   { to: "/nakup", label: "Nákup", icon: ShoppingBasket },
   { to: "/akce", label: "Akce", icon: Tag },
   { to: "/denik", label: "Deník", icon: NotebookPen },
   { to: "/profil", label: "Profil", icon: UserRound },
 ] as const;
 
-export function BottomNav() {
+/** Spodní navigace. Záložka Cvičení je jen pro toho, kdo má cvičební program zapnutý. */
+export function BottomNav({ workout = false }: { workout?: boolean }) {
+  const tabs = TABS.filter((t) => workout || t.to !== "/cviceni");
   return (
     <nav
       aria-label="Hlavní navigace"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <div className="mx-auto grid max-w-md grid-cols-5">
-        {TABS.map(({ to, label, icon: Icon }) => (
+      <div className={cn("mx-auto grid max-w-md", tabs.length > 5 ? "grid-cols-6" : "grid-cols-5")}>
+        {tabs.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}

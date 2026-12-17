@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, redirect, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { Suspense } from "react";
 
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { hasSetup } from "@/lib/app-settings";
 import { dealsQuery, householdQuery, plansQuery } from "@/lib/queries";
+import { workoutQuery } from "@/lib/workout-store";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -64,8 +65,13 @@ function AppLayout() {
     <Suspense fallback={<Loading />}>
       <AppDataProvider key={household.id} user={user} household={household}>
         <Outlet />
-        <BottomNav />
+        <Nav userId={user.id} />
       </AppDataProvider>
     </Suspense>
   );
+}
+
+function Nav({ userId }: { userId: string }) {
+  const { data } = useQuery(workoutQuery(userId));
+  return <BottomNav workout={data?.enabled ?? false} />;
 }

@@ -35,6 +35,8 @@ import { target, weeklyBudget, type Goal, type Person, type Settings } from "@/l
 import { dealsQuery, householdQuery } from "@/lib/queries";
 import { syncDeals } from "@/lib/sync-deals.functions";
 import { cn } from "@/lib/utils";
+import { ACTIVITIES, ACTIVITY_KEYS, WEEK_KEYS, WEEK_LABELS, type ActivityKey } from "@/lib/workout";
+import { useWorkout } from "@/lib/workout-store";
 
 export const Route = createFileRoute("/_authenticated/profil")({
   head: () => pageHead("Profil", "Lidé v domácnosti, rozpočet, obchody a co nejíme."),
@@ -307,6 +309,8 @@ function ProfilePage() {
         </Button>
       </Card>
 
+      <WorkoutCard userId={app.user.id} />
+
       <Card>
         <h2 className="text-lg font-extrabold">Domácnost</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -361,5 +365,47 @@ function ProfilePage() {
         </AlertDialogContent>
       </AlertDialog>
     </Screen>
+  );
+}
+
+function WorkoutCard({ userId }: { userId: string }) {
+  const { workout, update } = useWorkout(userId);
+  const save = (patch: Parameters<typeof update>[0]) =>
+    update(patch).catch(() => toast.error("Nepodařilo se uložit. Zkus to znovu."));
+  return (
+    <Card>
+      <h2 className="text-lg font-extrabold">Cvičení</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Jen pro tebe, ostatní v domácnosti ho nevidí.</p>
+      <label className="mt-3 flex min-h-11 items-center justify-between gap-3 font-semibold">
+        Chci cvičební program
+        <Switch checked={workout.enabled} onCheckedChange={(v) => void save({ enabled: v })} />
+      </label>
+      {workout.enabled ? (
+        <>
+          <label className="flex min-h-11 items-center justify-between gap-3 font-semibold">
+            Upozornění na zápěstí
+            <Switch checked={workout.wrist} onCheckedChange={(v) => void save({ wrist: v })} />
+          </label>
+          <div className="mt-2 space-y-2">
+            {WEEK_KEYS.map((k) => (
+              <label key={k} className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 text-sm font-semibold">
+                {WEEK_LABELS[k]}
+                <select
+                  className={fieldCls}
+                  value={workout.week[k]}
+                  onChange={(e) => void save({ week: { ...workout.week, [k]: e.target.value as ActivityKey } })}
+                >
+                  {ACTIVITY_KEYS.map((a) => (
+                    <option key={a} value={a}>
+                      {ACTIVITIES[a].name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </Card>
   );
 }
