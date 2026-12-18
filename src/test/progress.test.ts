@@ -8,6 +8,7 @@ import {
   photoDue,
   removeMeasure,
   summary,
+  type Progress,
 } from "@/lib/progress";
 
 describe("hubnutí a pokrok", () => {
