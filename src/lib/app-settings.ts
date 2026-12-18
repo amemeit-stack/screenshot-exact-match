@@ -24,7 +24,7 @@ export const ALL_STORES = ["Lidl", "Kaufland", "Albert", "Billa", "Penny"];
 
 export const GOAL_LABELS: Record<Goal, string> = {
   tone: "Vyrýsovat bříško a nohy",
-  lose: "Zhubnout",
+  lose: "Zhubnout a vyrýsovat",
   keep: "Udržet",
   gain: "Nabrat svaly",
 };

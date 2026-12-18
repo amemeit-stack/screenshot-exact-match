@@ -12,7 +12,7 @@ export interface Recipe {
 }
 export interface Deal { id: string; store: string; item: string; name?: string; pack: number; price: number; from: string; to: string; note?: string }
 export type Goal = "tone" | "lose" | "keep" | "gain";
-export interface Person { name: string; sex: "f" | "m"; age: number; height: number; weight: number; activity: number; goal: Goal }
+export interface Person { name: string; sex: "f" | "m"; age: number; height: number; weight: number; activity: number; goal: Goal; extraKcal?: number }
 export interface Settings {
   people: Person[]; monthlyBudget: number; shopDate: string; shopTime: string;
   stores: string[]; diet: "all" | "pesc" | "veg"; noLactose: boolean; noGluten: boolean;
@@ -49,7 +49,8 @@ export const weeklyBudget = (s: Settings) => Math.round(s.monthlyBudget * 12 / 5
 export function target(p: Person) {
   const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === "f" ? -161 : 5);
   const f = p.goal === "lose" ? .85 : p.goal === "tone" ? .9 : p.goal === "gain" ? 1.1 : 1;
-  return { kcal: Math.round(bmr * p.activity * f / 10) * 10, protein: Math.round(p.weight * (p.goal === "lose" || p.goal === "tone" ? 1.8 : p.goal === "gain" ? 2 : 1.5)) };
+  // extraKcal: co člověk denně vypije nebo sní mimo plán (kafíčka…), odečte se od cíle
+  return { kcal: Math.round((bmr * p.activity * f - Math.max(0, Math.min(800, p.extraKcal || 0))) / 10) * 10, protein: Math.round(p.weight * (p.goal === "lose" || p.goal === "tone" ? 1.8 : p.goal === "gain" ? 2 : 1.5)) };
 }
 export const carbFactor = (p: Person) => p.goal === "tone" || p.goal === "lose" ? .7 : p.goal === "gain" ? 1.2 : 1;
 const carbKcal = (r: Recipe) => Object.keys(r.ingredients).reduce((a, k) => a + (CARB_KCAL[k] ? CARB_KCAL[k] * r.ingredients[k] : 0), 0);

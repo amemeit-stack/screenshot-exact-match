@@ -201,6 +201,17 @@ function ProfilePage() {
                 <Input id={`weight-${i}`} inputMode="decimal" className={inputCls} value={p.weight || ""} onChange={(e) => setPerson(i, { weight: num(e.target.value) })} />
               </div>
               <div className="col-span-2">
+                <label htmlFor={`extra-${i}`} className="text-sm font-semibold">Navíc každý den mimo plán (kcal)</label>
+                <Input
+                  id={`extra-${i}`}
+                  inputMode="numeric"
+                  placeholder="např. 50 za kafíčka s mlékem"
+                  className={inputCls}
+                  value={p.extraKcal || ""}
+                  onChange={(e) => setPerson(i, { extraKcal: num(e.target.value) })}
+                />
+              </div>
+              <div className="col-span-2">
                 <label htmlFor={`activity-${i}`} className="text-sm font-semibold">Aktivita</label>
                 <select id={`activity-${i}`} className={cn(fieldCls, "mt-1")} value={p.activity} onChange={(e) => setPerson(i, { activity: Number(e.target.value) })}>
                   {ACTIVITY_LABELS.map(([v, label]) => (

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useApp } from "@/components/app-data";
+import { ProgressCard } from "@/components/progress-card";
 import { Card, Screen, Tile } from "@/components/shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ function DiaryPage() {
             Přejít na jídelníček
           </Link>
         </Card>
+        <ProgressCard userId={app.user.id} today={today} />
       </Screen>
     );
   }
@@ -218,6 +220,7 @@ function DiaryPage() {
           </ul>
         )}
       </Card>
+      <ProgressCard userId={app.user.id} today={today} />
     </Screen>
   );
 }
